@@ -1,0 +1,925 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Guess the Fruit - Mini Game</title>
+    <style>
+        /* ===== CSS Variables ===== */
+        :root {
+            --primary-color: #4CAF50;
+            --secondary-color: #FF9800;
+            --danger-color: #f44336;
+            --bg-color: #f5f5f5;
+            --card-bg: #ffffff;
+            --text-color: #333;
+            --border-radius: 12px;
+            --shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            --shadow-hover: 0 6px 12px rgba(0, 0, 0, 0.15);
+            --transition: all 0.25s ease;
+        }
+
+        /* ===== Global Styles ===== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: var(--text-color);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        /* ===== Container ===== */
+        .game-container {
+            background: var(--card-bg);
+            border-radius: var(--border-radius);
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            max-width: 800px;
+            width: 100%;
+            padding: 40px;
+            animation: fadeIn 0.3s ease;
+        }
+
+        /* ===== Header ===== */
+        .game-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .game-title {
+            font-size: 2.5rem;
+            color: #764ba2;
+            margin-bottom: 10px;
+        }
+
+        .game-subtitle {
+            color: #666;
+            font-size: 1.1rem;
+        }
+
+        /* ===== Progress Indicator ===== */
+        .progress-container {
+            margin-bottom: 30px;
+        }
+
+        .progress-text {
+            text-align: center;
+            font-weight: 600;
+            color: #764ba2;
+            margin-bottom: 10px;
+            font-size: 1.1rem;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #e0e0e0;
+            border-radius: 10px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            border-radius: 10px;
+            transition: width 0.3s ease;
+        }
+
+        /* ===== Your Picks Chips ===== */
+        .picks-container {
+            margin-bottom: 30px;
+            min-height: 50px;
+        }
+
+        .picks-label {
+            font-weight: 600;
+            color: #666;
+            margin-bottom: 10px;
+            font-size: 1rem;
+        }
+
+        .picks-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .chip {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 0.95rem;
+            font-weight: 500;
+            animation: chipAppear 0.3s ease;
+            box-shadow: var(--shadow);
+        }
+
+        /* ===== Round Display ===== */
+        .round-container {
+            animation: fadeInScale 0.3s ease;
+        }
+
+        .round-title {
+            font-size: 1.8rem;
+            color: #764ba2;
+            margin-bottom: 20px;
+            text-align: center;
+            font-weight: 600;
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        /* ===== Option Buttons ===== */
+        .option-btn {
+            background: white;
+            border: 3px solid #e0e0e0;
+            border-radius: var(--border-radius);
+            padding: 20px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--text-color);
+            cursor: pointer;
+            transition: var(--transition);
+            box-shadow: var(--shadow);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .option-btn:hover {
+            border-color: #764ba2;
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-hover);
+        }
+
+        .option-btn:focus {
+            outline: 3px solid #667eea;
+            outline-offset: 2px;
+        }
+
+        .option-btn:active {
+            transform: scale(0.98);
+        }
+
+        .option-btn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(102, 126, 234, 0.3);
+            transform: translate(-50%, -50%);
+            transition: width 0.3s, height 0.3s;
+        }
+
+        .option-btn:active::before {
+            width: 300px;
+            height: 300px;
+        }
+
+        /* ===== Result Card ===== */
+        .result-container {
+            animation: fadeInScale 0.3s ease;
+            text-align: center;
+        }
+
+        .result-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 40px;
+            border-radius: var(--border-radius);
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .result-emoji {
+            font-size: 5rem;
+            margin-bottom: 20px;
+            animation: bounce 0.6s ease;
+        }
+
+        .result-name {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 15px;
+        }
+
+        .result-description {
+            font-size: 1.2rem;
+            opacity: 0.95;
+            line-height: 1.6;
+        }
+
+        .result-explanation {
+            background: #f5f5f5;
+            padding: 20px;
+            border-radius: var(--border-radius);
+            margin-bottom: 20px;
+            font-size: 1.05rem;
+            color: #666;
+            border-left: 4px solid #764ba2;
+        }
+
+        .result-explanation strong {
+            color: #764ba2;
+        }
+
+        /* ===== Restart Button ===== */
+        .restart-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: var(--border-radius);
+            padding: 15px 40px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            box-shadow: var(--shadow);
+            width: 100%;
+        }
+
+        .restart-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-hover);
+        }
+
+        .restart-btn:focus {
+            outline: 3px solid #667eea;
+            outline-offset: 2px;
+        }
+
+        .restart-btn:active {
+            transform: scale(0.98);
+        }
+
+        /* ===== Toast Notification ===== */
+        .toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #FF9800;
+            color: white;
+            padding: 15px 25px;
+            border-radius: var(--border-radius);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+            font-weight: 600;
+            animation: slideInRight 0.3s ease;
+            z-index: 1000;
+        }
+
+        /* ===== Animations ===== */
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+            to {
+                opacity: 1;
+            }
+        }
+
+        @keyframes fadeInScale {
+            from {
+                opacity: 0;
+                transform: scale(0.95);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        @keyframes chipAppear {
+            from {
+                opacity: 0;
+                transform: scale(0.8);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% {
+                transform: translateY(0);
+            }
+            40% {
+                transform: translateY(-20px);
+            }
+            60% {
+                transform: translateY(-10px);
+            }
+        }
+
+        @keyframes slideInRight {
+            from {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        /* ===== Hidden Class ===== */
+        .hidden {
+            display: none;
+        }
+
+        /* ===== Responsive Design ===== */
+        @media (max-width: 768px) {
+            .game-container {
+                padding: 25px;
+            }
+
+            .game-title {
+                font-size: 2rem;
+            }
+
+            .options-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .result-emoji {
+                font-size: 4rem;
+            }
+
+            .result-name {
+                font-size: 2rem;
+            }
+
+            .toast {
+                right: 10px;
+                left: 10px;
+                top: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container" role="main">
+        <!-- Header -->
+        <div class="game-header">
+            <h1 class="game-title">🍎 Guess the Fruit</h1>
+            <p class="game-subtitle">Answer three questions to discover your fruit!</p>
+        </div>
+
+        <!-- Progress Indicator -->
+        <div class="progress-container" role="region" aria-label="Game progress">
+            <div class="progress-text" id="progressText">Round 1/3</div>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill" style="width: 33.33%"></div>
+            </div>
+        </div>
+
+        <!-- Your Picks -->
+        <div class="picks-container">
+            <div class="picks-label">Your picks:</div>
+            <div class="picks-chips" id="picksChips" role="list" aria-live="polite"></div>
+        </div>
+
+        <!-- Round Container -->
+        <div class="round-container" id="roundContainer">
+            <h2 class="round-title" id="roundTitle">Choose a shape</h2>
+            <div class="options-grid" id="optionsGrid" role="group"></div>
+        </div>
+
+        <!-- Result Container (initially hidden) -->
+        <div class="result-container hidden" id="resultContainer">
+            <div class="result-card">
+                <div class="result-emoji" id="resultEmoji" role="img"></div>
+                <div class="result-name" id="resultName"></div>
+                <div class="result-description" id="resultDescription"></div>
+            </div>
+            <div class="result-explanation" id="resultExplanation"></div>
+            <button class="restart-btn" id="restartBtn" aria-label="Restart game">
+                Play Again
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // ===== Game State =====
+        const gameState = {
+            currentRound: 1,
+            shape: null,
+            color: null,
+            taste: null
+        };
+
+        // ===== Round Configuration =====
+        const rounds = {
+            1: {
+                title: 'Choose a shape',
+                property: 'shape',
+                options: [
+                    'Round',
+                    'Oval',
+                    'Conical',
+                    'Rectangular/Cylindrical',
+                    'Cluster/Bunch'
+                ]
+            },
+            2: {
+                title: 'Choose a color',
+                property: 'color',
+                options: [
+                    'Red',
+                    'Orange',
+                    'Yellow',
+                    'Green',
+                    'Purple'
+                ]
+            },
+            3: {
+                title: 'Choose a taste',
+                property: 'taste',
+                options: [
+                    'Sweet',
+                    'Sour',
+                    'Bitter'
+                ]
+            }
+        };
+
+        // ===== Fruit Database =====
+        // Map key format: shape|color|taste
+        const fruitDatabase = {
+            'Round|Red|Sweet': {
+                emoji: '🍎',
+                name: 'Apple',
+                description: 'A classic, crunchy fruit loved worldwide!'
+            },
+            'Round|Orange|Bitter': {
+                emoji: '🍊',
+                name: 'Grapefruit',
+                description: 'A tangy citrus fruit with a hint of bitterness.'
+            },
+            'Round|Orange|Sweet': {
+                emoji: '🍊',
+                name: 'Orange',
+                description: 'A juicy citrus fruit packed with vitamin C!'
+            },
+            'Round|Yellow|Sour': {
+                emoji: '🍋',
+                name: 'Lemon',
+                description: 'A zesty, sour fruit perfect for lemonade!'
+            },
+            'Round|Green|Sour': {
+                emoji: '🍋',
+                name: 'Lime',
+                description: 'A small, tart citrus fruit with a vibrant flavor.'
+            },
+            'Oval|Green|Sweet': {
+                emoji: '🍐',
+                name: 'Pear',
+                description: 'A soft, sweet fruit with a unique texture!'
+            },
+            'Oval|Orange|Sweet': {
+                emoji: '🥭',
+                name: 'Mango',
+                description: 'A tropical delight with rich, sweet flavor!'
+            },
+            'Conical|Red|Sweet': {
+                emoji: '🍓',
+                name: 'Strawberry',
+                description: 'A beloved berry with a sweet, juicy taste!'
+            },
+            'Cluster/Bunch|Purple|Sweet': {
+                emoji: '🍇',
+                name: 'Grapes',
+                description: 'Sweet little fruits that grow in bunches!'
+            },
+            'Round|Purple|Sweet': {
+                emoji: '🫐',
+                name: 'Blueberry',
+                description: 'Tiny, sweet berries bursting with antioxidants!'
+            },
+            'Rectangular/Cylindrical|Yellow|Sweet': {
+                emoji: '🍌',
+                name: 'Banana',
+                description: 'A convenient, potassium-rich tropical fruit!'
+            }
+        };
+
+        // Alternative mappings for better variety
+        const alternativeMappings = {
+            'Oval|Green|Sweet': [
+                { emoji: '🍐', name: 'Pear', description: 'A soft, sweet fruit with a unique texture!' },
+                { emoji: '🍉', name: 'Watermelon', description: 'A refreshing, hydrating summer fruit!' }
+            ],
+            'Round|Purple|Sweet': [
+                { emoji: '🫐', name: 'Blueberry', description: 'Tiny, sweet berries bursting with antioxidants!' },
+                { emoji: '🌸', name: 'Plum', description: 'A juicy stone fruit with smooth skin!' }
+            ]
+        };
+
+        // ===== DOM Elements =====
+        const elements = {
+            progressText: document.getElementById('progressText'),
+            progressFill: document.getElementById('progressFill'),
+            picksChips: document.getElementById('picksChips'),
+            roundContainer: document.getElementById('roundContainer'),
+            roundTitle: document.getElementById('roundTitle'),
+            optionsGrid: document.getElementById('optionsGrid'),
+            resultContainer: document.getElementById('resultContainer'),
+            resultEmoji: document.getElementById('resultEmoji'),
+            resultName: document.getElementById('resultName'),
+            resultDescription: document.getElementById('resultDescription'),
+            resultExplanation: document.getElementById('resultExplanation'),
+            restartBtn: document.getElementById('restartBtn')
+        };
+
+        // ===== Initialize Game =====
+        /**
+         * Initializes the game by resetting state and rendering the first round
+         */
+        function initGame() {
+            reset();
+            renderRound();
+        }
+
+        /**
+         * Renders the current round with its options
+         */
+        function renderRound() {
+            const round = rounds[gameState.currentRound];
+
+            // Update progress
+            updateProgress();
+
+            // Update round title
+            elements.roundTitle.textContent = round.title;
+
+            // Clear and render options
+            elements.optionsGrid.innerHTML = '';
+
+            round.options.forEach((option, index) => {
+                const button = document.createElement('button');
+                button.className = 'option-btn';
+                button.textContent = option;
+                button.setAttribute('role', 'button');
+                button.setAttribute('aria-label', `Select ${option}`);
+                button.setAttribute('tabindex', '0');
+
+                // Click handler
+                button.addEventListener('click', () => {
+                    applyChoice(round.property, option);
+                });
+
+                // Keyboard handler
+                button.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        applyChoice(round.property, option);
+                    }
+                });
+
+                elements.optionsGrid.appendChild(button);
+            });
+
+            // Focus first button for accessibility
+            setTimeout(() => {
+                const firstButton = elements.optionsGrid.querySelector('.option-btn');
+                if (firstButton) firstButton.focus();
+            }, 100);
+        }
+
+        /**
+         * Applies a user's choice and advances to the next round or shows result
+         * @param {string} property - The property being set (shape, color, or taste)
+         * @param {string} option - The selected option value
+         */
+        function applyChoice(property, option) {
+            // Store the choice
+            gameState[property] = option;
+
+            // Update picks display
+            updatePicks();
+
+            // Advance to next round or show result
+            if (gameState.currentRound < 3) {
+                gameState.currentRound++;
+                renderRound();
+            } else {
+                // All choices made, show result
+                const fruit = getFruit(gameState.shape, gameState.color, gameState.taste);
+                showResult(fruit);
+            }
+        }
+
+        /**
+         * Gets the fruit result based on shape, color, and taste
+         * @param {string} shape - Selected shape
+         * @param {string} color - Selected color
+         * @param {string} taste - Selected taste
+         * @returns {Object} Fruit object with emoji, name, description, and match info
+         */
+        function getFruit(shape, color, taste) {
+            const key = `${shape}|${color}|${taste}`;
+
+            // Check for exact match
+            if (fruitDatabase[key]) {
+                return {
+                    ...fruitDatabase[key],
+                    isExactMatch: true,
+                    matchKey: key
+                };
+            }
+
+            // Check for alternative mappings
+            if (alternativeMappings[key]) {
+                const alternatives = alternativeMappings[key];
+                const randomIndex = Math.floor(Math.random() * alternatives.length);
+                return {
+                    ...alternatives[randomIndex],
+                    isExactMatch: true,
+                    matchKey: key
+                };
+            }
+
+            // No exact match, use fallback
+            return fallbackMatch(shape, color, taste);
+        }
+
+        /**
+         * Provides a fallback fruit match using heuristics (taste → color → shape)
+         * @param {string} shape - Selected shape
+         * @param {string} color - Selected color
+         * @param {string} taste - Selected taste
+         * @returns {Object} Best matching fruit object
+         */
+        function fallbackMatch(shape, color, taste) {
+            // Priority 1: Taste-based matching
+            if (taste === 'Bitter') {
+                return {
+                    emoji: '🍊',
+                    name: 'Grapefruit',
+                    description: 'A tangy citrus with distinctive bitterness.',
+                    isExactMatch: false,
+                    reason: 'Matched based on bitter taste'
+                };
+            }
+
+            if (taste === 'Sour') {
+                if (color === 'Yellow') {
+                    return {
+                        emoji: '🍋',
+                        name: 'Lemon',
+                        description: 'The quintessential sour fruit!',
+                        isExactMatch: false,
+                        reason: 'Matched based on sour taste and yellow color'
+                    };
+                }
+                if (color === 'Green') {
+                    return {
+                        emoji: '🍋',
+                        name: 'Lime',
+                        description: 'A tart citrus perfect for drinks!',
+                        isExactMatch: false,
+                        reason: 'Matched based on sour taste and green color'
+                    };
+                }
+                // Default sour
+                return {
+                    emoji: '🍋',
+                    name: 'Lemon',
+                    description: 'The classic sour fruit!',
+                    isExactMatch: false,
+                    reason: 'Matched based on sour taste'
+                };
+            }
+
+            // Priority 2: Sweet + specific characteristics
+            if (taste === 'Sweet') {
+                if (shape === 'Cluster/Bunch') {
+                    return {
+                        emoji: '🍇',
+                        name: 'Grapes',
+                        description: 'Sweet fruits growing in clusters!',
+                        isExactMatch: false,
+                        reason: 'Matched based on sweet taste and cluster shape'
+                    };
+                }
+                if (color === 'Red') {
+                    return {
+                        emoji: '🍎',
+                        name: 'Apple',
+                        description: 'A sweet, red classic!',
+                        isExactMatch: false,
+                        reason: 'Matched based on sweet taste and red color'
+                    };
+                }
+                if (color === 'Orange') {
+                    return {
+                        emoji: '🍊',
+                        name: 'Orange',
+                        description: 'A sweet citrus favorite!',
+                        isExactMatch: false,
+                        reason: 'Matched based on sweet taste and orange color'
+                    };
+                }
+                if (color === 'Yellow') {
+                    return {
+                        emoji: '🍌',
+                        name: 'Banana',
+                        description: 'A sweet, convenient snack!',
+                        isExactMatch: false,
+                        reason: 'Matched based on sweet taste and yellow color'
+                    };
+                }
+                if (color === 'Purple') {
+                    return {
+                        emoji: '🍇',
+                        name: 'Grapes',
+                        description: 'Sweet purple delights!',
+                        isExactMatch: false,
+                        reason: 'Matched based on sweet taste and purple color'
+                    };
+                }
+                if (color === 'Green') {
+                    return {
+                        emoji: '🍐',
+                        name: 'Pear',
+                        description: 'A sweet, green treat!',
+                        isExactMatch: false,
+                        reason: 'Matched based on sweet taste and green color'
+                    };
+                }
+            }
+
+            // Priority 3: Shape-based fallback
+            if (shape === 'Conical') {
+                return {
+                    emoji: '🍓',
+                    name: 'Strawberry',
+                    description: 'A conical berry favorite!',
+                    isExactMatch: false,
+                    reason: 'Matched based on conical shape'
+                };
+            }
+
+            // Ultimate fallback: Apple (most common fruit)
+            return {
+                emoji: '🍎',
+                name: 'Apple',
+                description: 'A versatile fruit for all occasions!',
+                isExactMatch: false,
+                reason: 'General fruit characteristics'
+            };
+        }
+
+        /**
+         * Displays the result card with the matched fruit
+         * @param {Object} fruit - The fruit object to display
+         */
+        function showResult(fruit) {
+            // Hide round container
+            elements.roundContainer.classList.add('hidden');
+
+            // Show result container
+            elements.resultContainer.classList.remove('hidden');
+
+            // Populate result
+            elements.resultEmoji.textContent = fruit.emoji;
+            elements.resultEmoji.setAttribute('aria-label', fruit.name);
+            elements.resultName.textContent = fruit.name;
+            elements.resultDescription.textContent = fruit.description;
+
+            // Create explanation
+            const explanation = `
+                <strong>${gameState.shape} + ${gameState.color} + ${gameState.taste}</strong>
+                → common traits of ${fruit.emoji} ${fruit.name}.
+            `;
+            elements.resultExplanation.innerHTML = explanation;
+
+            // Show toast if not exact match
+            if (!fruit.isExactMatch) {
+                showToast(`Closest match based on ${fruit.reason}`);
+            }
+        }
+
+        /**
+         * Shows a toast notification
+         * @param {string} message - The message to display
+         */
+        function showToast(message) {
+            // Remove existing toast if any
+            const existingToast = document.querySelector('.toast');
+            if (existingToast) {
+                existingToast.remove();
+            }
+
+            // Create toast
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            toast.textContent = message;
+            toast.setAttribute('role', 'status');
+            toast.setAttribute('aria-live', 'polite');
+
+            document.body.appendChild(toast);
+
+            // Auto-remove after 3 seconds
+            setTimeout(() => {
+                toast.style.animation = 'fadeOut 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        /**
+         * Updates the progress indicator
+         */
+        function updateProgress() {
+            const progress = (gameState.currentRound / 3) * 100;
+            elements.progressText.textContent = `Round ${gameState.currentRound}/3`;
+            elements.progressFill.style.width = `${progress}%`;
+        }
+
+        /**
+         * Updates the picks chips display
+         */
+        function updatePicks() {
+            elements.picksChips.innerHTML = '';
+
+            const picks = [];
+            if (gameState.shape) picks.push({ label: 'Shape', value: gameState.shape });
+            if (gameState.color) picks.push({ label: 'Color', value: gameState.color });
+            if (gameState.taste) picks.push({ label: 'Taste', value: gameState.taste });
+
+            picks.forEach(pick => {
+                const chip = document.createElement('div');
+                chip.className = 'chip';
+                chip.textContent = `${pick.label}: ${pick.value}`;
+                chip.setAttribute('role', 'listitem');
+                elements.picksChips.appendChild(chip);
+            });
+        }
+
+        /**
+         * Resets the game state to initial values
+         */
+        function reset() {
+            gameState.currentRound = 1;
+            gameState.shape = null;
+            gameState.color = null;
+            gameState.taste = null;
+
+            // Reset UI
+            elements.picksChips.innerHTML = '';
+            elements.roundContainer.classList.remove('hidden');
+            elements.resultContainer.classList.add('hidden');
+        }
+
+        // ===== Event Listeners =====
+        elements.restartBtn.addEventListener('click', () => {
+            reset();
+            renderRound();
+        });
+
+        elements.restartBtn.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                reset();
+                renderRound();
+            }
+        });
+
+        // ===== Start Game =====
+        initGame();
+
+        // Add fadeOut animation for toast
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes fadeOut {
+                from {
+                    opacity: 1;
+                    transform: translateX(0);
+                }
+                to {
+                    opacity: 0;
+                    transform: translateX(400px);
+                }
+            }
+        `;
+        document.head.appendChild(style);
+    </script>
+</body>
+</html>

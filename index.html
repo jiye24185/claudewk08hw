@@ -166,7 +166,7 @@
             box-shadow: var(--shadow-hover);
         }
 
-        .option-btn:focus {
+        .option-btn:focus-visible {
             outline: 3px solid #667eea;
             outline-offset: 2px;
         }
@@ -260,7 +260,7 @@
             box-shadow: var(--shadow-hover);
         }
 
-        .restart-btn:focus {
+        .restart-btn:focus-visible {
             outline: 3px solid #667eea;
             outline-offset: 2px;
         }
@@ -595,12 +595,6 @@
 
                 elements.optionsGrid.appendChild(button);
             });
-
-            // Focus first button for accessibility
-            setTimeout(() => {
-                const firstButton = elements.optionsGrid.querySelector('.option-btn');
-                if (firstButton) firstButton.focus();
-            }, 100);
         }
 
         /**

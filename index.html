@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>College Roommate Picker</title>
+    <style>
+        /* ========== CSS Reset & Base Styles ========== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+
+        /* ========== Container ========== */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        /* ========== Header ========== */
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2rem;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+
+        .header p {
+            font-size: 1rem;
+            opacity: 0.9;
+        }
+
+        /* ========== Progress Bar ========== */
+        .progress-section {
+            padding: 20px 30px;
+            background: #f8f9fa;
+            border-bottom: 2px solid #e9ecef;
+        }
+
+        .progress-label {
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: #495057;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .candidates-count {
+            background: #667eea;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 0.875rem;
+            font-weight: 700;
+        }
+
+        .progress-bar-bg {
+            background: #e9ecef;
+            height: 12px;
+            border-radius: 6px;
+            overflow: hidden;
+        }
+
+        .progress-bar-fill {
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            height: 100%;
+            border-radius: 6px;
+            transition: width 0.4s ease;
+        }
+
+        /* ========== Question Panel ========== */
+        .question-panel {
+            padding: 30px;
+            background: white;
+            border-bottom: 2px solid #e9ecef;
+        }
+
+        .question-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #212529;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .choice-btn {
+            flex: 1;
+            min-width: 150px;
+            padding: 18px 24px;
+            font-size: 1.125rem;
+            font-weight: 600;
+            border: 3px solid #667eea;
+            background: white;
+            color: #667eea;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .choice-btn:hover {
+            background: #667eea;
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .choice-btn:active {
+            transform: translateY(0);
+        }
+
+        .choice-btn:focus {
+            outline: 3px solid #ffc107;
+            outline-offset: 2px;
+        }
+
+        /* ========== Toast Notification ========== */
+        .toast {
+            margin: 20px 30px 0;
+            padding: 16px 20px;
+            background: #d1ecf1;
+            border: 2px solid #0c5460;
+            border-radius: 8px;
+            color: #0c5460;
+            font-weight: 600;
+            text-align: center;
+            display: none;
+            animation: slideDown 0.3s ease;
+        }
+
+        .toast.show {
+            display: block;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* ========== Cards Grid ========== */
+        .cards-section {
+            padding: 30px;
+            min-height: 400px;
+        }
+
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 20px;
+        }
+
+        /* ========== Profile Card ========== */
+        .profile-card {
+            background: white;
+            border: 3px solid #e9ecef;
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+            transition: all 0.25s ease;
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        .profile-card:not(.filtered) {
+            border-color: #667eea;
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.15);
+        }
+
+        .profile-card:not(.filtered):hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 24px rgba(102, 126, 234, 0.25);
+        }
+
+        /* Filtered out animation */
+        .profile-card.filtered {
+            opacity: 0.2;
+            transform: scale(0.9);
+            pointer-events: none;
+            border-color: #dee2e6;
+        }
+
+        .avatar {
+            font-size: 3rem;
+            margin-bottom: 12px;
+        }
+
+        .profile-name {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: #212529;
+            margin-bottom: 4px;
+        }
+
+        .profile-major {
+            font-size: 0.875rem;
+            color: #6c757d;
+            margin-bottom: 12px;
+        }
+
+        .tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            justify-content: center;
+        }
+
+        .tag {
+            background: #e9ecef;
+            color: #495057;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .tag.smoker {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .tag.non-smoker {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .tag.dog {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .tag.cat {
+            background: #d1ecf1;
+            color: #0c5460;
+        }
+
+        .tag.no-pet {
+            background: #e2e3e5;
+            color: #383d41;
+        }
+
+        .tag.morning {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        /* ========== Success State ========== */
+        .success-state {
+            display: none;
+            padding: 60px 30px;
+            text-align: center;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .success-state.show {
+            display: block;
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+            to {
+                opacity: 1;
+            }
+        }
+
+        .success-title {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+
+        .success-subtitle {
+            font-size: 1.25rem;
+            margin-bottom: 40px;
+            opacity: 0.9;
+        }
+
+        .winner-card {
+            background: white;
+            border-radius: 16px;
+            padding: 40px;
+            max-width: 400px;
+            margin: 0 auto 30px;
+            color: #333;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+            animation: scaleUp 0.5s ease;
+        }
+
+        @keyframes scaleUp {
+            from {
+                transform: scale(0.8);
+                opacity: 0;
+            }
+            to {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        .winner-card .avatar {
+            font-size: 5rem;
+        }
+
+        .winner-card .profile-name {
+            font-size: 2rem;
+            margin-bottom: 8px;
+        }
+
+        .winner-card .profile-major {
+            font-size: 1.125rem;
+            margin-bottom: 20px;
+        }
+
+        .restart-btn {
+            background: white;
+            color: #667eea;
+            border: none;
+            padding: 16px 40px;
+            font-size: 1.125rem;
+            font-weight: 700;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        }
+
+        .restart-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .restart-btn:focus {
+            outline: 3px solid #ffc107;
+            outline-offset: 2px;
+        }
+
+        /* ========== Responsive Design ========== */
+        @media (max-width: 768px) {
+            body {
+                padding: 10px;
+            }
+
+            .header h1 {
+                font-size: 1.5rem;
+            }
+
+            .question-title {
+                font-size: 1.25rem;
+            }
+
+            .button-group {
+                flex-direction: column;
+            }
+
+            .choice-btn {
+                min-width: 100%;
+            }
+
+            .cards-grid {
+                grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+                gap: 15px;
+            }
+
+            .success-title {
+                font-size: 1.75rem;
+            }
+
+            .winner-card {
+                padding: 30px;
+            }
+        }
+
+        /* ========== Hidden State ========== */
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>🎓 College Roommate Picker</h1>
+            <p>Answer 3 questions to find your perfect match!</p>
+        </div>
+
+        <!-- Progress Bar -->
+        <div class="progress-section">
+            <div class="progress-label">
+                <span id="roundLabel">Round 1/3</span>
+                <span class="candidates-count" id="candidatesCount">10 candidates</span>
+            </div>
+            <div class="progress-bar-bg">
+                <div class="progress-bar-fill" id="progressBarFill" style="width: 33.33%;"></div>
+            </div>
+        </div>
+
+        <!-- Question Panel -->
+        <div class="question-panel" id="questionPanel">
+            <h2 class="question-title" id="questionTitle">Do you smoke?</h2>
+            <div class="button-group" id="buttonGroup">
+                <!-- Buttons will be dynamically inserted here -->
+            </div>
+        </div>
+
+        <!-- Toast Notification -->
+        <div class="toast" id="toast"></div>
+
+        <!-- Cards Section -->
+        <div class="cards-section" id="cardsSection">
+            <div class="cards-grid" id="cardsGrid">
+                <!-- Profile cards will be dynamically inserted here -->
+            </div>
+        </div>
+
+        <!-- Success State -->
+        <div class="success-state" id="successState">
+            <h1 class="success-title">🎉 Perfect Match Found!</h1>
+            <p class="success-subtitle">You have found your perfect roommate!</p>
+            <div class="winner-card" id="winnerCard">
+                <!-- Winner details will be inserted here -->
+            </div>
+            <button class="restart-btn" id="restartBtn">🔄 Start Over</button>
+        </div>
+    </div>
+
+    <script>
+        // ========== Data Model ==========
+        /**
+         * Array of 10 hardcoded roommate profiles
+         * Constraints:
+         * - 3 smokers, 7 non-smokers
+         * - 3 dog owners, 3 cat owners, 4 no pets
+         * - 3 morning "yes", 3 "no", 4 "neither"
+         */
+        const profiles = [
+            {
+                id: 1,
+                name: "Alice Chen",
+                major: "Computer Science",
+                avatar: "👩‍💻",
+                smokes: false,
+                pet: "dog",
+                morning: "yes"
+            },
+            {
+                id: 2,
+                name: "Bob Martinez",
+                major: "Business",
+                avatar: "👨‍💼",
+                smokes: true,
+                pet: "cat",
+                morning: "no"
+            },
+            {
+                id: 3,
+                name: "Charlie Lee",
+                major: "Engineering",
+                avatar: "👨‍🔧",
+                smokes: false,
+                pet: "none",
+                morning: "neither"
+            },
+            {
+                id: 4,
+                name: "Diana Smith",
+                major: "Art History",
+                avatar: "👩‍🎨",
+                smokes: true,
+                pet: "dog",
+                morning: "yes"
+            },
+            {
+                id: 5,
+                name: "Eve Johnson",
+                major: "Biology",
+                avatar: "👩‍🔬",
+                smokes: false,
+                pet: "cat",
+                morning: "no"
+            },
+            {
+                id: 6,
+                name: "Frank Wilson",
+                major: "Psychology",
+                avatar: "👨‍⚕️",
+                smokes: false,
+                pet: "none",
+                morning: "neither"
+            },
+            {
+                id: 7,
+                name: "Grace Taylor",
+                major: "Music",
+                avatar: "👩‍🎤",
+                smokes: true,
+                pet: "dog",
+                morning: "no"
+            },
+            {
+                id: 8,
+                name: "Henry Brown",
+                major: "Mathematics",
+                avatar: "👨‍🏫",
+                smokes: false,
+                pet: "cat",
+                morning: "yes"
+            },
+            {
+                id: 9,
+                name: "Ivy Davis",
+                major: "Literature",
+                avatar: "👩‍📚",
+                smokes: false,
+                pet: "none",
+                morning: "neither"
+            },
+            {
+                id: 10,
+                name: "Jack Anderson",
+                major: "Economics",
+                avatar: "👨‍💻",
+                smokes: false,
+                pet: "none",
+                morning: "neither"
+            }
+        ];
+
+        // ========== Game State ==========
+        let currentRound = 1;
+        let activeProfiles = [...profiles]; // Clone array for filtering
+
+        // Round configurations
+        const rounds = {
+            1: {
+                question: "Do you smoke?",
+                buttons: ["Yes", "No", "I don't mind"]
+            },
+            2: {
+                question: "Do you have pet allergies?",
+                buttons: ["Yes", "No", "I just don't want pet"]
+            },
+            3: {
+                question: "Are you a morning person?",
+                buttons: ["Yes", "No", "Neither"]
+            }
+        };
+
+        // ========== DOM Elements ==========
+        const roundLabel = document.getElementById('roundLabel');
+        const candidatesCount = document.getElementById('candidatesCount');
+        const progressBarFill = document.getElementById('progressBarFill');
+        const questionTitle = document.getElementById('questionTitle');
+        const buttonGroup = document.getElementById('buttonGroup');
+        const toast = document.getElementById('toast');
+        const cardsGrid = document.getElementById('cardsGrid');
+        const questionPanel = document.getElementById('questionPanel');
+        const cardsSection = document.getElementById('cardsSection');
+        const successState = document.getElementById('successState');
+        const winnerCard = document.getElementById('winnerCard');
+        const restartBtn = document.getElementById('restartBtn');
+
+        // ========== Initialization ==========
+        /**
+         * Initialize the application on page load
+         */
+        function init() {
+            renderCards();
+            renderQuestion();
+            updateProgress();
+        }
+
+        // ========== Rendering Functions ==========
+        /**
+         * Render all profile cards to the grid
+         */
+        function renderCards() {
+            cardsGrid.innerHTML = '';
+
+            profiles.forEach(profile => {
+                const card = document.createElement('div');
+                card.className = 'profile-card';
+                card.id = `card-${profile.id}`;
+
+                // Add filtered class if profile is not in activeProfiles
+                if (!activeProfiles.find(p => p.id === profile.id)) {
+                    card.classList.add('filtered');
+                }
+
+                card.innerHTML = `
+                    <div class="avatar">${profile.avatar}</div>
+                    <div class="profile-name">${profile.name}</div>
+                    <div class="profile-major">${profile.major}</div>
+                    <div class="tags">
+                        <span class="tag ${profile.smokes ? 'smoker' : 'non-smoker'}">
+                            ${profile.smokes ? '🚬 Smokes' : '🚭 Non-smoker'}
+                        </span>
+                        <span class="tag ${profile.pet}">
+                            ${profile.pet === 'dog' ? '🐕 Dog' : profile.pet === 'cat' ? '🐈 Cat' : '🚫 No pet'}
+                        </span>
+                        <span class="tag morning">
+                            ${profile.morning === 'yes' ? '🌅 Morning' : profile.morning === 'no' ? '🌙 Night' : '⏰ Flexible'}
+                        </span>
+                    </div>
+                `;
+
+                cardsGrid.appendChild(card);
+            });
+        }
+
+        /**
+         * Render the current question and buttons
+         */
+        function renderQuestion() {
+            const round = rounds[currentRound];
+            questionTitle.textContent = round.question;
+            buttonGroup.innerHTML = '';
+
+            round.buttons.forEach(buttonText => {
+                const button = document.createElement('button');
+                button.className = 'choice-btn';
+                button.textContent = buttonText;
+                button.onclick = () => handleChoice(buttonText);
+
+                // Keyboard accessibility
+                button.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        handleChoice(buttonText);
+                    }
+                });
+
+                buttonGroup.appendChild(button);
+            });
+        }
+
+        /**
+         * Update progress bar and counters
+         */
+        function updateProgress() {
+            roundLabel.textContent = `Round ${currentRound}/3`;
+            candidatesCount.textContent = `${activeProfiles.length} candidate${activeProfiles.length !== 1 ? 's' : ''}`;
+
+            const progressPercent = (currentRound / 3) * 100;
+            progressBarFill.style.width = `${progressPercent}%`;
+        }
+
+        /**
+         * Show toast notification with message
+         */
+        function showToast(message) {
+            toast.textContent = message;
+            toast.classList.add('show');
+
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+
+        // ========== Round Logic ==========
+        /**
+         * Handle user choice for current round
+         */
+        function handleChoice(choice) {
+            if (currentRound === 1) {
+                applyRound1(choice);
+            } else if (currentRound === 2) {
+                applyRound2(choice);
+            } else if (currentRound === 3) {
+                applyRound3(choice);
+            }
+        }
+
+        /**
+         * Round 1: Smoking preferences
+         * - "No" → filter out smokers (3 cards)
+         * - "Yes" or "I don't mind" → keep all 10
+         */
+        function applyRound1(choice) {
+            if (choice === "No") {
+                const beforeCount = activeProfiles.length;
+                activeProfiles = activeProfiles.filter(p => !p.smokes);
+                const filteredCount = beforeCount - activeProfiles.length;
+                showToast(`✓ Filtered out ${filteredCount} smoker${filteredCount !== 1 ? 's' : ''}`);
+            } else if (choice === "Yes") {
+                showToast("✓ Kept all candidates (you smoke)");
+            } else {
+                showToast("✓ Kept all candidates (you don't mind smoking)");
+            }
+
+            advanceRound();
+        }
+
+        /**
+         * Round 2: Pet allergies
+         * - "Yes" or "I just don't want pet" → filter to only no-pet profiles (4)
+         * - "No" → keep whatever remains (pet owners stay)
+         */
+        function applyRound2(choice) {
+            if (choice === "Yes" || choice === "I just don't want pet") {
+                const beforeCount = activeProfiles.length;
+                activeProfiles = activeProfiles.filter(p => p.pet === "none");
+                const filteredCount = beforeCount - activeProfiles.length;
+
+                const reason = choice === "Yes" ? "due to allergies" : "by your preference";
+                showToast(`✓ Filtered to ${activeProfiles.length} no-pet candidates ${reason}`);
+            } else {
+                showToast(`✓ Kept all ${activeProfiles.length} remaining candidates (pet owners included)`);
+            }
+
+            advanceRound();
+        }
+
+        /**
+         * Round 3: Morning person preference
+         * - Pick best match for morning type
+         * - If multiple match, pick first deterministically
+         * - If none match, pick closest (any) so exactly 1 remains
+         */
+        function applyRound3(choice) {
+            const morningValue = choice === "Yes" ? "yes" : choice === "No" ? "no" : "neither";
+
+            // Try exact match first
+            let matches = activeProfiles.filter(p => p.morning === morningValue);
+
+            if (matches.length > 0) {
+                // Pick first match deterministically
+                activeProfiles = [matches[0]];
+                showToast(`✓ Found perfect morning type match!`);
+            } else {
+                // No exact match - pick first remaining (closest match)
+                activeProfiles = [activeProfiles[0]];
+                showToast(`✓ Found closest match for your schedule!`);
+            }
+
+            // Show success state after brief delay
+            setTimeout(() => {
+                showSuccess();
+            }, 800);
+        }
+
+        /**
+         * Advance to next round
+         */
+        function advanceRound() {
+            currentRound++;
+            renderCards();
+            updateProgress();
+
+            if (currentRound <= 3) {
+                renderQuestion();
+            }
+        }
+
+        /**
+         * Show success state with winner
+         */
+        function showSuccess() {
+            questionPanel.classList.add('hidden');
+            cardsSection.classList.add('hidden');
+            successState.classList.add('show');
+
+            const winner = activeProfiles[0];
+            winnerCard.innerHTML = `
+                <div class="avatar">${winner.avatar}</div>
+                <div class="profile-name">${winner.name}</div>
+                <div class="profile-major">${winner.major}</div>
+                <div class="tags">
+                    <span class="tag ${winner.smokes ? 'smoker' : 'non-smoker'}">
+                        ${winner.smokes ? '🚬 Smokes' : '🚭 Non-smoker'}
+                    </span>
+                    <span class="tag ${winner.pet}">
+                        ${winner.pet === 'dog' ? '🐕 Dog' : winner.pet === 'cat' ? '🐈 Cat' : '🚫 No pet'}
+                    </span>
+                    <span class="tag morning">
+                        ${winner.morning === 'yes' ? '🌅 Morning' : winner.morning === 'no' ? '🌙 Night' : '⏰ Flexible'}
+                    </span>
+                </div>
+            `;
+        }
+
+        /**
+         * Reset the entire application to initial state
+         */
+        function reset() {
+            // Reset state
+            currentRound = 1;
+            activeProfiles = [...profiles];
+
+            // Reset UI
+            questionPanel.classList.remove('hidden');
+            cardsSection.classList.remove('hidden');
+            successState.classList.remove('show');
+            toast.classList.remove('show');
+
+            // Re-render
+            renderCards();
+            renderQuestion();
+            updateProgress();
+
+            // Scroll to top
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // ========== Event Listeners ==========
+        restartBtn.addEventListener('click', reset);
+
+        // Keyboard accessibility for restart button
+        restartBtn.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                reset();
+            }
+        });
+
+        // ========== Start Application ==========
+        init();
+    </script>
+</body>
+</html>

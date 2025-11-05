@@ -1,0 +1,1068 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Life Paths - Your Journey Game</title>
+    <style>
+        /* ===== RESET & BASE ===== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            color: #2d3748;
+        }
+
+        /* ===== MAIN CONTAINER ===== */
+        .game-container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 900px;
+            width: 100%;
+            padding: 30px;
+            position: relative;
+        }
+
+        /* ===== HEADER ===== */
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            color: #5a67d8;
+            margin-bottom: 10px;
+        }
+
+        .progress-label {
+            font-size: 1.1rem;
+            color: #4a5568;
+            font-weight: 600;
+        }
+
+        /* ===== METERS ===== */
+        .meters {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .meter {
+            background: #f7fafc;
+            border-radius: 12px;
+            padding: 15px;
+            border: 2px solid #e2e8f0;
+        }
+
+        .meter-label {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #2d3748;
+        }
+
+        .meter-icon {
+            font-size: 1.2rem;
+        }
+
+        .meter-value {
+            font-size: 1.1rem;
+            color: #5a67d8;
+        }
+
+        .meter-bar {
+            height: 12px;
+            background: #e2e8f0;
+            border-radius: 6px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .meter-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #48bb78, #38a169);
+            border-radius: 6px;
+            transition: width 0.5s ease, background 0.3s ease;
+            min-width: 2px;
+        }
+
+        .meter-fill.wealth { background: linear-gradient(90deg, #f6ad55, #ed8936); }
+        .meter-fill.relationships { background: linear-gradient(90deg, #fc8181, #f56565); }
+        .meter-fill.wellbeing { background: linear-gradient(90deg, #4fd1c5, #38b2ac); }
+
+        /* ===== PATH UI ===== */
+        .path-container {
+            margin: 40px 0;
+            padding: 30px 10px;
+            background: linear-gradient(to bottom, #edf2f7 0%, #e2e8f0 100%);
+            border-radius: 15px;
+            position: relative;
+            overflow-x: auto;
+        }
+
+        .path {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            min-width: 600px;
+            position: relative;
+            padding: 0 20px;
+        }
+
+        .path-line {
+            position: absolute;
+            top: 50%;
+            left: 60px;
+            right: 60px;
+            height: 4px;
+            background: linear-gradient(90deg, #cbd5e0, #a0aec0);
+            transform: translateY(-50%);
+            z-index: 1;
+        }
+
+        .node {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: white;
+            border: 4px solid #cbd5e0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            z-index: 2;
+            transition: all 0.3s ease;
+        }
+
+        .node.completed {
+            border-color: #48bb78;
+            background: #f0fff4;
+        }
+
+        .node.active {
+            border-color: #5a67d8;
+            background: #ebf4ff;
+            box-shadow: 0 0 0 4px rgba(90, 103, 216, 0.2);
+            transform: scale(1.1);
+        }
+
+        .node-stage {
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: #4a5568;
+        }
+
+        .node-age {
+            font-size: 0.65rem;
+            color: #718096;
+            margin-top: 2px;
+        }
+
+        .token {
+            position: absolute;
+            width: 30px;
+            height: 30px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border-radius: 50%;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 3;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            transition: all 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            opacity: 0;
+        }
+
+        .token.show {
+            opacity: 1;
+        }
+
+        /* ===== STAGE AREA ===== */
+        .stage-area {
+            margin: 30px 0;
+            min-height: 200px;
+        }
+
+        .stage-content {
+            text-align: center;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .stage-title {
+            font-size: 1.8rem;
+            color: #2d3748;
+            margin-bottom: 20px;
+            font-weight: 700;
+        }
+
+        .choices {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .choice-btn {
+            padding: 18px 24px;
+            font-size: 1rem;
+            font-weight: 600;
+            border: 3px solid #5a67d8;
+            background: white;
+            color: #5a67d8;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .choice-btn:hover {
+            background: #5a67d8;
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 16px rgba(90, 103, 216, 0.3);
+        }
+
+        .choice-btn:focus {
+            outline: 3px solid #fc8181;
+            outline-offset: 2px;
+        }
+
+        .choice-btn:active {
+            transform: translateY(0);
+        }
+
+        /* ===== EVENTS & TOAST ===== */
+        .event-highlight {
+            background: linear-gradient(135deg, #fef5e7, #ffeaa7);
+            border-left: 4px solid #f6ad55;
+            padding: 12px 16px;
+            margin: 15px 0;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: #744210;
+            animation: slideIn 0.3s ease;
+        }
+
+        .toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #2d3748;
+            color: white;
+            padding: 12px 20px;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            z-index: 1000;
+            animation: slideInRight 0.3s ease, fadeOut 0.3s ease 2.7s forwards;
+        }
+
+        /* ===== EPILOGUE ===== */
+        .epilogue {
+            text-align: center;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .epilogue-title {
+            font-size: 2rem;
+            color: #5a67d8;
+            margin-bottom: 20px;
+            font-weight: 700;
+        }
+
+        .epilogue-text {
+            font-size: 1.1rem;
+            line-height: 1.8;
+            color: #2d3748;
+            margin-bottom: 30px;
+            max-width: 700px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .highlights {
+            background: #f7fafc;
+            border-radius: 12px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+
+        .highlights-title {
+            font-size: 1.3rem;
+            color: #2d3748;
+            margin-bottom: 15px;
+            font-weight: 700;
+        }
+
+        .highlight-item {
+            padding: 10px;
+            margin: 8px 0;
+            background: white;
+            border-left: 4px solid #5a67d8;
+            border-radius: 6px;
+            text-align: left;
+            font-size: 0.95rem;
+        }
+
+        .final-stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .final-stat {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            font-weight: 600;
+        }
+
+        .final-stat-label {
+            font-size: 0.85rem;
+            opacity: 0.9;
+        }
+
+        .final-stat-value {
+            font-size: 1.5rem;
+            margin-top: 5px;
+        }
+
+        /* ===== BUTTONS ===== */
+        .action-buttons {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-top: 30px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 14px 28px;
+            font-size: 1rem;
+            font-weight: 600;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 16px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: white;
+            color: #5a67d8;
+            border: 2px solid #5a67d8;
+        }
+
+        .btn-secondary:hover {
+            background: #ebf4ff;
+            transform: translateY(-2px);
+        }
+
+        .btn:focus {
+            outline: 3px solid #fc8181;
+            outline-offset: 2px;
+        }
+
+        /* ===== ANIMATIONS ===== */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(-20px); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        @keyframes slideInRight {
+            from { transform: translateX(100px); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        @keyframes fadeOut {
+            to { opacity: 0; transform: translateY(-10px); }
+        }
+
+        /* ===== RESPONSIVE ===== */
+        @media (max-width: 768px) {
+            .game-container {
+                padding: 20px;
+            }
+
+            .header h1 {
+                font-size: 1.8rem;
+            }
+
+            .meters {
+                grid-template-columns: 1fr;
+            }
+
+            .path-container {
+                overflow-x: auto;
+            }
+
+            .choices {
+                grid-template-columns: 1fr;
+            }
+
+            .final-stats {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* ===== ACCESSIBILITY ===== */
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0,0,0,0);
+            white-space: nowrap;
+            border-width: 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <!-- Header -->
+        <div class="header">
+            <h1>Life Paths</h1>
+            <div class="progress-label" id="progressLabel">Stage 1/5</div>
+        </div>
+
+        <!-- Meters -->
+        <div class="meters">
+            <div class="meter">
+                <div class="meter-label">
+                    <span><span class="meter-icon">💰</span> Wealth</span>
+                    <span class="meter-value" id="wealthValue">5</span>
+                </div>
+                <div class="meter-bar">
+                    <div class="meter-fill wealth" id="wealthBar" style="width: 50%"></div>
+                </div>
+            </div>
+            <div class="meter">
+                <div class="meter-label">
+                    <span><span class="meter-icon">❤️</span> Relationships</span>
+                    <span class="meter-value" id="relationshipsValue">5</span>
+                </div>
+                <div class="meter-bar">
+                    <div class="meter-fill relationships" id="relationshipsBar" style="width: 50%"></div>
+                </div>
+            </div>
+            <div class="meter">
+                <div class="meter-label">
+                    <span><span class="meter-icon">✨</span> Wellbeing</span>
+                    <span class="meter-value" id="wellbeingValue">5</span>
+                </div>
+                <div class="meter-bar">
+                    <div class="meter-fill wellbeing" id="wellbeingBar" style="width: 50%"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Path -->
+        <div class="path-container">
+            <div class="path">
+                <div class="path-line"></div>
+                <div class="node active" data-stage="1">
+                    <div class="node-stage">1</div>
+                    <div class="node-age">Age 18</div>
+                    <div class="token show"></div>
+                </div>
+                <div class="node" data-stage="2">
+                    <div class="node-stage">2</div>
+                    <div class="node-age">Early 20s</div>
+                    <div class="token"></div>
+                </div>
+                <div class="node" data-stage="3">
+                    <div class="node-stage">3</div>
+                    <div class="node-age">Late 20s</div>
+                    <div class="token"></div>
+                </div>
+                <div class="node" data-stage="4">
+                    <div class="node-stage">4</div>
+                    <div class="node-age">40s/50s</div>
+                    <div class="token"></div>
+                </div>
+                <div class="node" data-stage="5">
+                    <div class="node-stage">5</div>
+                    <div class="node-age">60s+</div>
+                    <div class="token"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Stage Area -->
+        <div class="stage-area" id="stageArea">
+            <!-- Dynamic content will be inserted here -->
+        </div>
+    </div>
+
+    <script>
+        // ===== GAME STATE =====
+        const gameState = {
+            currentStage: 1,
+            meters: {
+                wealth: 5,
+                relationships: 5,
+                wellbeing: 5
+            },
+            choices: [],
+            events: []
+        };
+
+        // ===== STAGE CONFIGURATIONS =====
+        const stages = {
+            1: {
+                title: "Beginning Your Journey (Age 18)",
+                options: [
+                    { text: "Go straight to career", key: "career" },
+                    { text: "Gap year", key: "gap" },
+                    { text: "College", key: "college" }
+                ]
+            },
+            2: {
+                title: "Early Adulthood (Early 20s)",
+                options: [
+                    { text: "Marry/commit", key: "marry" },
+                    { text: "Career growth", key: "careerGrowth" },
+                    { text: "See the world", key: "travel" }
+                ]
+            },
+            3: {
+                title: "Building Your Life (Late 20s/30s)",
+                options: [
+                    { text: "Have kids", key: "kids" },
+                    { text: "No kids", key: "noKids" },
+                    { text: "Maybe later", key: "maybeLater" }
+                ]
+            },
+            4: {
+                title: "Midlife Decisions (40s/50s)",
+                options: [
+                    { text: "Work more", key: "workMore" },
+                    { text: "Pivot careers", key: "pivot" },
+                    { text: "Sabbatical", key: "sabbatical" }
+                ]
+            },
+            5: {
+                title: "Golden Years (60s+)",
+                options: [
+                    { text: "Keep working", key: "keepWorking" },
+                    { text: "Semi-retire", key: "semiRetire" },
+                    { text: "Retire", key: "retire" }
+                ]
+            }
+        };
+
+        // ===== CHOICE DELTAS =====
+        const choiceDeltas = {
+            // Stage 1
+            career: { wealth: 2, relationships: -1, wellbeing: 0, toast: "Early career boost!" },
+            gap: { wealth: -1, relationships: 1, wellbeing: 1, toast: "Time to explore yourself" },
+            college: { wealth: -1, relationships: 1, wellbeing: 0, toast: "Investing in education" },
+
+            // Stage 2
+            marry: { wealth: -1, relationships: 3, wellbeing: 1, toast: "Found your partner!" },
+            careerGrowth: { wealth: 2, relationships: -1, wellbeing: 0, toast: "Climbing the ladder" },
+            travel: { wealth: -2, relationships: 1, wellbeing: 2, toast: "Adventure awaits!" },
+
+            // Stage 3
+            kids: { wealth: -2, relationships: 2, wellbeing: 1, toast: "Family grows!" },
+            noKids: { wealth: 1, relationships: 0, wellbeing: 1, toast: "Freedom maintained" },
+            maybeLater: { wealth: 0, relationships: 0, wellbeing: 0, toast: "Keeping options open" },
+
+            // Stage 4
+            workMore: { wealth: 2, relationships: -1, wellbeing: -1, toast: "Pushing hard" },
+            pivot: { wealth: 0, relationships: 1, wellbeing: 2, toast: "Pivot broadened your skills" },
+            sabbatical: { wealth: -2, relationships: 0, wellbeing: 3, toast: "Much-needed break" },
+
+            // Stage 5
+            keepWorking: { wealth: 2, relationships: -1, wellbeing: -1, toast: "Still productive!" },
+            semiRetire: { wealth: 0, relationships: 1, wellbeing: 2, toast: "Balance achieved" },
+            retire: { wealth: -1, relationships: 2, wellbeing: 2, toast: "Time to enjoy life!" }
+        };
+
+        // ===== EVENT THRESHOLDS =====
+        const events = [
+            { meter: 'wealth', threshold: 7, message: '💎 Achieved financial security!', triggered: false },
+            { meter: 'wealth', threshold: 3, below: true, message: '⚠️ Financial struggles emerged', triggered: false },
+            { meter: 'relationships', threshold: 6, message: '🤝 Found a deep community!', triggered: false },
+            { meter: 'relationships', threshold: 3, below: true, message: '😔 Feeling isolated lately', triggered: false },
+            { meter: 'wellbeing', threshold: 7, message: '🌟 Living your best life!', triggered: false },
+            { meter: 'wellbeing', threshold: 3, below: true, message: '😰 Burnout setting in', triggered: false }
+        ];
+
+        // ===== INITIALIZATION =====
+        document.addEventListener('DOMContentLoaded', () => {
+            renderStage(1);
+        });
+
+        /**
+         * Renders the current stage with its choices
+         * @param {number} stage - The stage number to render
+         */
+        function renderStage(stage) {
+            const stageArea = document.getElementById('stageArea');
+            const stageConfig = stages[stage];
+
+            if (!stageConfig) {
+                console.error('Invalid stage:', stage);
+                return;
+            }
+
+            // Update progress label
+            document.getElementById('progressLabel').textContent = `Stage ${stage}/5`;
+
+            // Build stage content HTML
+            let html = `
+                <div class="stage-content">
+                    <h2 class="stage-title">${stageConfig.title}</h2>
+                    <div class="choices">
+            `;
+
+            stageConfig.options.forEach((option, index) => {
+                html += `
+                    <button
+                        class="choice-btn"
+                        onclick="applyChoice(${stage}, '${option.key}')"
+                        aria-label="${option.text} for stage ${stage}"
+                        tabindex="0"
+                    >
+                        ${option.text}
+                    </button>
+                `;
+            });
+
+            html += `
+                    </div>
+                </div>
+            `;
+
+            stageArea.innerHTML = html;
+
+            // Add keyboard support for Enter and Space
+            document.querySelectorAll('.choice-btn').forEach(btn => {
+                btn.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        btn.click();
+                    }
+                });
+            });
+        }
+
+        /**
+         * Applies the player's choice and progresses the game
+         * @param {number} stage - Current stage number
+         * @param {string} option - The chosen option key
+         */
+        function applyChoice(stage, option) {
+            // Record choice
+            gameState.choices.push({ stage, option });
+
+            // Get deltas for this choice
+            const delta = choiceDeltas[option];
+            if (!delta) {
+                console.error('Invalid choice:', option);
+                return;
+            }
+
+            // Update meters
+            updateMeters(delta);
+
+            // Show toast notification
+            showToast(delta.toast);
+
+            // Check for triggered events
+            triggerEvents();
+
+            // Move token to next node
+            moveToken(stage, stage + 1);
+
+            // Progress to next stage or show epilogue
+            if (stage < 5) {
+                setTimeout(() => {
+                    gameState.currentStage++;
+                    renderStage(gameState.currentStage);
+                }, 300);
+            } else {
+                setTimeout(() => {
+                    showEpilogue();
+                }, 300);
+            }
+        }
+
+        /**
+         * Updates the meter values and UI
+         * @param {Object} delta - Object containing wealth, relationships, wellbeing changes
+         */
+        function updateMeters(delta) {
+            // Apply deltas and clamp at 0
+            gameState.meters.wealth = Math.max(0, gameState.meters.wealth + delta.wealth);
+            gameState.meters.relationships = Math.max(0, gameState.meters.relationships + delta.relationships);
+            gameState.meters.wellbeing = Math.max(0, gameState.meters.wellbeing + delta.wellbeing);
+
+            // Update UI
+            updateMeterUI('wealth', gameState.meters.wealth);
+            updateMeterUI('relationships', gameState.meters.relationships);
+            updateMeterUI('wellbeing', gameState.meters.wellbeing);
+        }
+
+        /**
+         * Updates a single meter's visual representation
+         * @param {string} meter - The meter name
+         * @param {number} value - The new value
+         */
+        function updateMeterUI(meter, value) {
+            const maxValue = 10;
+            const percentage = (value / maxValue) * 100;
+
+            document.getElementById(`${meter}Value`).textContent = value;
+            document.getElementById(`${meter}Bar`).style.width = `${percentage}%`;
+        }
+
+        /**
+         * Checks if any event thresholds are met and displays them
+         */
+        function triggerEvents() {
+            events.forEach(event => {
+                if (event.triggered) return;
+
+                const meterValue = gameState.meters[event.meter];
+                const threshold = event.threshold;
+
+                let shouldTrigger = false;
+                if (event.below) {
+                    shouldTrigger = meterValue <= threshold;
+                } else {
+                    shouldTrigger = meterValue >= threshold;
+                }
+
+                if (shouldTrigger) {
+                    event.triggered = true;
+                    gameState.events.push(event.message);
+                    showEventHighlight(event.message);
+                }
+            });
+        }
+
+        /**
+         * Displays an event highlight message
+         * @param {string} message - The event message to display
+         */
+        function showEventHighlight(message) {
+            const stageArea = document.getElementById('stageArea');
+            const highlight = document.createElement('div');
+            highlight.className = 'event-highlight';
+            highlight.textContent = message;
+            highlight.setAttribute('role', 'alert');
+            stageArea.appendChild(highlight);
+        }
+
+        /**
+         * Shows a toast notification
+         * @param {string} message - The message to display
+         */
+        function showToast(message) {
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            toast.textContent = message;
+            toast.setAttribute('role', 'status');
+            toast.setAttribute('aria-live', 'polite');
+            document.body.appendChild(toast);
+
+            setTimeout(() => {
+                toast.remove();
+            }, 3000);
+        }
+
+        /**
+         * Animates the token moving from one node to the next
+         * @param {number} fromStage - Starting stage
+         * @param {number} toStage - Destination stage
+         */
+        function moveToken(fromStage, toStage) {
+            // Hide token at current position
+            const currentNode = document.querySelector(`.node[data-stage="${fromStage}"]`);
+            const currentToken = currentNode.querySelector('.token');
+            currentToken.classList.remove('show');
+
+            // Mark current node as completed
+            currentNode.classList.remove('active');
+            currentNode.classList.add('completed');
+
+            // Show token at new position if valid
+            if (toStage <= 5) {
+                setTimeout(() => {
+                    const nextNode = document.querySelector(`.node[data-stage="${toStage}"]`);
+                    const nextToken = nextNode.querySelector('.token');
+                    nextNode.classList.add('active');
+                    nextToken.classList.add('show');
+                }, 200);
+            }
+        }
+
+        /**
+         * Generates and displays the final epilogue
+         */
+        function showEpilogue() {
+            const epilogueText = composeEpilogue();
+            const highlights = generateHighlights();
+
+            const stageArea = document.getElementById('stageArea');
+            let html = `
+                <div class="epilogue">
+                    <h2 class="epilogue-title">Your Life Story</h2>
+                    <p class="epilogue-text">${epilogueText}</p>
+
+                    <div class="final-stats">
+                        <div class="final-stat">
+                            <div class="final-stat-label">Final Wealth</div>
+                            <div class="final-stat-value">${gameState.meters.wealth}/10</div>
+                        </div>
+                        <div class="final-stat">
+                            <div class="final-stat-label">Final Relationships</div>
+                            <div class="final-stat-value">${gameState.meters.relationships}/10</div>
+                        </div>
+                        <div class="final-stat">
+                            <div class="final-stat-label">Final Wellbeing</div>
+                            <div class="final-stat-value">${gameState.meters.wellbeing}/10</div>
+                        </div>
+                    </div>
+
+                    <div class="highlights">
+                        <h3 class="highlights-title">Life Highlights</h3>
+                        ${highlights.map(h => `<div class="highlight-item">${h}</div>`).join('')}
+                    </div>
+
+                    <div class="action-buttons">
+                        <button class="btn btn-primary" onclick="reset()" aria-label="Play again">
+                            🔄 Play Again
+                        </button>
+                        <button class="btn btn-secondary" onclick="share()" aria-label="Share your story">
+                            📤 Share
+                        </button>
+                    </div>
+                </div>
+            `;
+
+            stageArea.innerHTML = html;
+        }
+
+        /**
+         * Composes a personalized epilogue based on choices and outcomes
+         * @returns {string} The epilogue text (100-140 words)
+         */
+        function composeEpilogue() {
+            const choices = gameState.choices;
+            const meters = gameState.meters;
+
+            // Build narrative based on choices
+            let narrative = "";
+
+            // Stage 1
+            const stage1 = choices[0].option;
+            if (stage1 === 'career') {
+                narrative += "You dove straight into your career, eager to make your mark. ";
+            } else if (stage1 === 'gap') {
+                narrative += "You took a gap year, discovering yourself through travel and reflection. ";
+            } else {
+                narrative += "You pursued higher education, building knowledge and connections. ";
+            }
+
+            // Stage 2
+            const stage2 = choices[1].option;
+            if (stage2 === 'marry') {
+                narrative += "Love found you early, and you committed deeply to partnership. ";
+            } else if (stage2 === 'careerGrowth') {
+                narrative += "You focused on professional advancement, climbing steadily upward. ";
+            } else {
+                narrative += "The world called to you, and you answered with wanderlust. ";
+            }
+
+            // Stage 3
+            const stage3 = choices[2].option;
+            if (stage3 === 'kids') {
+                narrative += "Children brought chaos and joy into your life. ";
+            } else if (stage3 === 'noKids') {
+                narrative += "You chose freedom and flexibility over parenthood. ";
+            } else {
+                narrative += "You kept your options open, waiting for the right moment. ";
+            }
+
+            // Stage 4
+            const stage4 = choices[3].option;
+            if (stage4 === 'workMore') {
+                narrative += "Midlife brought renewed ambition and longer hours. ";
+            } else if (stage4 === 'pivot') {
+                narrative += "You boldly pivoted careers, embracing reinvention. ";
+            } else {
+                narrative += "A sabbatical gave you space to breathe and reassess. ";
+            }
+
+            // Stage 5
+            const stage5 = choices[4].option;
+            if (stage5 === 'keepWorking') {
+                narrative += "You remained active and engaged, refusing to slow down. ";
+            } else if (stage5 === 'semiRetire') {
+                narrative += "You found balance between work and leisure in semi-retirement. ";
+            } else {
+                narrative += "Full retirement opened doors to long-deferred dreams. ";
+            }
+
+            // Add meter-based conclusion
+            if (meters.wealth >= 7 && meters.relationships >= 7) {
+                narrative += "You built both prosperity and deep connections—a truly rich life.";
+            } else if (meters.wealth >= 7) {
+                narrative += "Financial success defined your journey, though relationships sometimes took a back seat.";
+            } else if (meters.relationships >= 7) {
+                narrative += "Love and friendship became your greatest treasures, worth more than gold.";
+            } else if (meters.wellbeing >= 7) {
+                narrative += "Inner peace and personal fulfillment became your north star.";
+            } else if (meters.wealth <= 3 && meters.relationships <= 3) {
+                narrative += "The path was difficult, but you persevered with resilience.";
+            } else {
+                narrative += "Your journey was uniquely yours, with its own mix of triumphs and challenges.";
+            }
+
+            return narrative;
+        }
+
+        /**
+         * Generates 3-5 life highlights based on choices and events
+         * @returns {Array<string>} Array of highlight strings
+         */
+        function generateHighlights() {
+            const highlights = [];
+            const choices = gameState.choices;
+
+            // Add choice-based highlights
+            if (choices[0].option === 'gap') {
+                highlights.push("🌍 Took a transformative gap year at 18");
+            }
+            if (choices[1].option === 'marry') {
+                highlights.push("💍 Found lifelong partnership in your 20s");
+            }
+            if (choices[2].option === 'kids') {
+                highlights.push("👶 Became a parent and shaped young lives");
+            }
+            if (choices[3].option === 'pivot') {
+                highlights.push("🔄 Successfully reinvented your career midlife");
+            }
+            if (choices[4].option === 'retire') {
+                highlights.push("🏖️ Embraced full retirement and new adventures");
+            }
+
+            // Add event-based highlights
+            gameState.events.forEach(event => {
+                if (event.includes('financial security')) {
+                    highlights.push("💰 Achieved lasting financial security");
+                }
+                if (event.includes('deep community')) {
+                    highlights.push("🤝 Built a strong, supportive community");
+                }
+                if (event.includes('best life')) {
+                    highlights.push("✨ Found true wellbeing and happiness");
+                }
+            });
+
+            // Ensure we have 3-5 highlights
+            if (highlights.length < 3) {
+                highlights.push("📚 Learned and grew throughout the journey");
+                highlights.push("🎯 Stayed true to your values");
+                highlights.push("💪 Overcame obstacles with determination");
+            }
+
+            return highlights.slice(0, 5);
+        }
+
+        /**
+         * Resets the game to initial state
+         */
+        function reset() {
+            // Reset game state
+            gameState.currentStage = 1;
+            gameState.meters = { wealth: 5, relationships: 5, wellbeing: 5 };
+            gameState.choices = [];
+            gameState.events = [];
+
+            // Reset event triggers
+            events.forEach(event => event.triggered = false);
+
+            // Reset UI
+            updateMeterUI('wealth', 5);
+            updateMeterUI('relationships', 5);
+            updateMeterUI('wellbeing', 5);
+
+            // Reset path nodes
+            document.querySelectorAll('.node').forEach((node, index) => {
+                node.classList.remove('active', 'completed');
+                const token = node.querySelector('.token');
+                token.classList.remove('show');
+
+                if (index === 0) {
+                    node.classList.add('active');
+                    token.classList.add('show');
+                }
+            });
+
+            // Render first stage
+            renderStage(1);
+        }
+
+        /**
+         * Shares the game results
+         */
+        function share() {
+            const text = `I just played Life Paths! My final stats:\n💰 Wealth: ${gameState.meters.wealth}/10\n❤️ Relationships: ${gameState.meters.relationships}/10\n✨ Wellbeing: ${gameState.meters.wellbeing}/10\n\nPlay your own path!`;
+
+            if (navigator.share) {
+                navigator.share({
+                    title: 'Life Paths - My Journey',
+                    text: text
+                }).catch(err => console.log('Share cancelled'));
+            } else {
+                // Fallback: copy to clipboard
+                navigator.clipboard.writeText(text).then(() => {
+                    showToast('📋 Copied to clipboard!');
+                }).catch(err => {
+                    showToast('Unable to share');
+                });
+            }
+        }
+    </script>
+</body>
+</html>
